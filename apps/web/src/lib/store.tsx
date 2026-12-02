@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, API_URL, ApiError, apiMode, errorText } from '../api/http';
+import { api, API_URL, ApiError, apiMode, clearRecent, errorText } from '../api/http';
 import { toMessage, toMyReview, toOrg, type ApiInterviews, type ApiOrg, type ApiReview, type ApiSalaries } from '../api/mappers';
 import { bumpHelpful, loadEngagement, syncOnLogin } from './engagement';
 import { DEFAULT_PREFS, type CriterionKey } from '../data/criteria';
@@ -409,6 +409,7 @@ function useAppState() {
         }
         try {
           const r = await api<{ id: string; name: string; type: OrgType; city: string; possibleDuplicates: { id: string; name: string }[] }>('/orgs', { body: o });
+          clearRecent(); // a organização nova tem de aparecer já na pesquisa
           set((s) => ({ added: [...s.added.filter((a) => a.id !== r.id), { id: r.id, name: r.name, type: r.type, city: r.city }], draft: { ...emptyDraft(), orgId: r.id } }));
           track('review_org_created', { org_type: o.type, result: r.possibleDuplicates.length ? 'created_with_duplicates' : 'created' });
           return { ok: true, value: { id: r.id, duplicates: r.possibleDuplicates } };

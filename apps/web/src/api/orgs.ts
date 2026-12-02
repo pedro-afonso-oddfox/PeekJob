@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ORGS, ORG_BY_ID, type Org } from '../data/orgs';
 import { match } from '../lib/match';
 import { useStore, type AddedOrg } from '../lib/store';
-import { api, apiMode } from './http';
+import { api, apiMode, apiRecent } from './http';
 import { toOrg, type ApiOrg } from './mappers';
 import { withShared } from '../features/share/share';
 
@@ -114,12 +114,14 @@ export function useSearch(q: string, opts: { type?: string; includePending?: boo
   useEffect(() => {
     if (!apiMode || !nq) return;
     let alive = true;
+    // a pessoa continuou a escrever: o pedido antigo é cancelado (não se descarrega uma resposta que já não serve)
+    const ctl = new AbortController();
     const t = setTimeout(async () => {
       const params = new URLSearchParams({ q: nq });
       if (type) params.set('type', type);
       if (pending) params.set('includePending', 'true');
       try {
-        const r = await api<{ items: ApiOrg[] }>(`/orgs/search?${params}`);
+        const r = await apiRecent<{ items: ApiOrg[] }>(`/orgs/search?${params}`, ctl.signal);
         const items = r.items.map((o) => toOrg(o));
         for (const { matchedRole: _r, ...o } of items) remember(o);
         if (alive) setRemoteRes({ key, items });
@@ -130,6 +132,7 @@ export function useSearch(q: string, opts: { type?: string; includePending?: boo
     return () => {
       alive = false;
       clearTimeout(t);
+      ctl.abort();
     };
   }, [key, nq, type, pending, remember]);
 

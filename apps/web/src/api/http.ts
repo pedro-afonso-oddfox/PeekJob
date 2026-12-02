@@ -18,17 +18,41 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; form?: FormData } = {}): Promise<T> {
+export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal } = {}): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     method: opts.method ?? (opts.body || opts.form ? 'POST' : 'GET'),
     credentials: 'include',
     headers: opts.body ? { 'content-type': 'application/json' } : undefined,
     body: opts.form ?? (opts.body ? JSON.stringify(opts.body) : undefined),
+    ...(opts.signal ? { signal: opts.signal } : {}),
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
+}
+
+const recent = new Map<string, { at: number; data: unknown }>();
+const RECENT_MS = 60_000;
+const RECENT_MAX = 50;
+
+/**
+ * GET guardado em memória durante um minuto (pesquisa e sugestões): apagar uma letra e voltar a escrevê-la,
+ * ou voltar atrás para a mesma pesquisa, não gasta dados outra vez. `signal` cancela o pedido se já não for preciso.
+ */
+export async function apiRecent<T>(path: string, signal?: AbortSignal, now = Date.now): Promise<T> {
+  const hit = recent.get(path);
+  if (hit && now() - hit.at < RECENT_MS) return hit.data as T;
+  const data = await api<T>(path, { signal });
+  recent.delete(path);
+  recent.set(path, { at: now(), data });
+  if (recent.size > RECENT_MAX) recent.delete(recent.keys().next().value as string);
+  return data;
+}
+
+/** Esquece as respostas guardadas (ex.: depois de criar uma organização, ou entre testes) */
+export function clearRecent() {
+  recent.clear();
 }
 
 /** Mensagem legível para um erro da API */

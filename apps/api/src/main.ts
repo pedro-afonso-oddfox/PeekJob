@@ -15,6 +15,7 @@ import { loadLocalEnv } from './common/local-env';
 import { htmlCsp } from './security/headers';
 import { applySecurity } from './security/security';
 import { protectEnvironment } from './web/environment';
+import { compressResponses, servePrecompressed } from './web/compression';
 import { configScript, renderIndex } from './web/index-html';
 
 export function configureApp(app: INestApplication) {
@@ -27,6 +28,8 @@ export function configureApp(app: INestApplication) {
     next();
   });
   app.useGlobalFilters(new ErrorsFilter(app.get(HttpAdapterHost).httpAdapter, app.get(REPORTER)));
+  // Menos dados móveis: respostas comprimidas (brotli/gzip) quando o browser aceita
+  app.use(compressResponses());
   protectEnvironment(app);
   applySecurity(app);
   app.enableCors({ origin: corsOrigins(), credentials: true });
@@ -59,6 +62,8 @@ function serveWeb(app: INestApplication, dir: string | undefined) {
     }
     next();
   });
+  // JS/CSS já comprimidos na build (máxima compressão, sem CPU por pedido)
+  app.use(servePrecompressed(dir));
   app.use(
     express.static(dir, {
       index: false,

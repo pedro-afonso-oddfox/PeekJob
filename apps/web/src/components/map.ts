@@ -16,6 +16,12 @@ const DEFAULT_TILES: Tiles = { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.
 /** Mosaicos: os que o servidor configura (/pj-config.js), ou o OpenStreetMap (demonstração) */
 export const tilesConfig = (cfg: { tiles?: Tiles } | undefined = typeof window === 'undefined' ? undefined : window.__PJ__): Tiles => cfg?.tiles ?? DEFAULT_TILES;
 
+/**
+ * Poupança de dados: só se descarregam os mosaicos à vista e uma fila à volta (o Leaflet guarda duas),
+ * e só quando o mapa para de mexer (não a meio de um arrastar ou de um zoom).
+ */
+export const TILE_SAVING = { keepBuffer: 1, updateWhenIdle: true, updateWhenZooming: false } as const;
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** A atribuição é obrigatória (licença dos dados); a menção ao OpenStreetMap leva à página de direitos */
 export const attributionHtml = (text: string) =>
