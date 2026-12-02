@@ -4,3 +4,8 @@
 docs
 **/.env
 **/*.log
+**/.env.*
+**/*.pem
+**/*.key
+.claude
+e2e

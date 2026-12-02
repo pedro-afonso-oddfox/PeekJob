@@ -13,6 +13,7 @@ Plataforma *mobile first* onde quem trabalha avalia, de forma anónima, **PME, a
 | 07 | [Backend](07-backend.md) | Decisões técnicas, alimentação de dados, API, testes |
 | 08 | [Publicar](08-publicacao.md) | Neon, Resend e Render: passo a passo e variáveis |
 | 09 | [Medição e Search Console](09-medicao.md) | Eventos GA4, privacidade, configuração e análises para refactoring/rebranding |
+| 12 | [Segurança](12-seguranca.md) | Modelo de ameaça, proteções, auditoria de dez. 2026 e o que fica em aberto |
 
 ## Ligações
 

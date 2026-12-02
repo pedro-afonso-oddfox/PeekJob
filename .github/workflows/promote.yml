@@ -23,8 +23,12 @@ jobs:
           fetch-depth: 0
       - name: Escolher o commit
         id: pick
+        # o valor escrito à mão entra por variável de ambiente, nunca colado no script (injeção de comandos)
+        env:
+          INPUT_REF: ${{ github.event.inputs.ref }}
         run: |
-          SHA="${{ github.event.inputs.ref }}"
+          SHA="$INPUT_REF"
+          [ -n "$SHA" ] && ! [[ "$SHA" =~ ^[0-9a-fA-F]{7,40}$ ]] && { echo "Indica um SHA (7 a 40 caracteres hexadecimais)"; exit 1; }
           [ -z "$SHA" ] && SHA="$(git rev-parse origin/main)"
           SHA="$(git rev-parse "$SHA")"
           git merge-base --is-ancestor "$SHA" origin/main || { echo "O commit $SHA não está em main"; exit 1; }

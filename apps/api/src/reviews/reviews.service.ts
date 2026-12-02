@@ -1,6 +1,7 @@
 import { ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { detectRedFlags, findPersonalAttacks, publicJob, softenText, type CreateReviewInput, type ReviewJob, type UpdateReviewInput } from '@peekjob/shared';
 import { Pool } from 'pg';
+import { publicDate } from '../common/privacy';
 import { isUuid } from '../common/zod';
 import { isUniqueViolation, PG_POOL, tx } from '../db/db.module';
 import { shouldActivate } from '../domain/activation';
@@ -163,7 +164,8 @@ function toPublic(r: Record<string, unknown>) {
     flagged: r.flagged,
     verified: r.verified ?? false,
     helpful: (r.helpful as number | undefined) ?? 0,
-    createdAt: r.created_at,
-    editedAt: r.edited_at ?? null,
+    // só o dia: a hora exata ajudava a identificar quem escreveu
+    createdAt: publicDate(r.created_at),
+    editedAt: publicDate(r.edited_at),
   };
 }

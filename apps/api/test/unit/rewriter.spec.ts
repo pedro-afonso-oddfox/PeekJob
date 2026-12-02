@@ -27,6 +27,20 @@ describe('Reescrita do comentário', () => {
     expect(body.messages[0].content).toContain(`<texto>\n${angry}\n</texto>`);
   });
 
+  it('IA: teto diário de pedidos (ninguém gasta a conta da IA); no dia seguinte volta a usar a IA', async () => {
+    const calls: Call[] = [];
+    let day = '2026-12-01';
+    const ai = new AnthropicRewriter('k', 'm', fakeFetch(calls, aiSays('A chefia grita com a equipa.')), undefined, undefined, 2, () => day);
+    expect((await ai.rewrite(angry, 'pt')).source).toBe('ai');
+    expect((await ai.rewrite(angry, 'pt')).source).toBe('ai');
+    const third = await ai.rewrite(angry, 'pt');
+    expect(third.source).toBe('rules');
+    expect(findPersonalAttacks(third.text).blocked).toBe(false);
+    expect(calls).toHaveLength(2);
+    day = '2026-12-02';
+    expect((await ai.rewrite(angry, 'pt')).source).toBe('ai');
+  });
+
   it('IA: pede a resposta no idioma do texto', async () => {
     const calls: Call[] = [];
     await new AnthropicRewriter('k', 'm', fakeFetch(calls, aiSays('The manager shouts at the team.'))).rewrite('Ricardo is an idiot who shouts.', 'en');

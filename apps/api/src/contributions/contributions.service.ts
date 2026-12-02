@@ -1,6 +1,7 @@
 import { ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { findPersonalAttacks, interviewStats, salaryBands, softenText, type CreateInterviewInput, type CreateSalaryInput } from '@peekjob/shared';
 import { Pool } from 'pg';
+import { publicDate } from '../common/privacy';
 import { isUuid } from '../common/zod';
 import { isUniqueViolation, PG_POOL } from '../db/db.module';
 
@@ -96,6 +97,6 @@ function toPublicInterview(r: Record<string, unknown>) {
     difficulty: r.difficulty,
     steps: r.steps,
     text: r.text,
-    createdAt: r.created_at,
+    createdAt: publicDate(r.created_at),
   };
 }
