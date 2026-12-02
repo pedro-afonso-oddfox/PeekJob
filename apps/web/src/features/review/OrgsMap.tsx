@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { attributionHtml, tilesConfig } from '../../components/map';
+import { TILE_SAVING, attributionHtml, tilesConfig } from '../../components/map';
 import { tr } from '../../i18n';
 import { pinKey, type MapPin } from './orgsMap';
 import styles from './OrgsMapPanel.module.css';
@@ -43,7 +43,7 @@ export default function OrgsMap({ pins, selected, onSelect, height }: { pins: Ma
     const m = L.map(box.current, { scrollWheelZoom: false, zoomControl: false, attributionControl: true });
     m.attributionControl.setPrefix(false);
     L.control.zoom({ zoomInTitle: tr('Aproximar', 'Zoom in'), zoomOutTitle: tr('Afastar', 'Zoom out') }).addTo(m);
-    L.tileLayer(tiles.url, { attribution: attributionHtml(tiles.attribution), maxZoom: 19 }).addTo(m);
+    L.tileLayer(tiles.url, { attribution: attributionHtml(tiles.attribution), maxZoom: 19, ...TILE_SAVING }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     return () => {

@@ -37,4 +37,6 @@
 @keyframes pjPinL{0%,59%{transform:scale(0)}62%{transform:scale(1.4)}65%,80%{transform:scale(1)}85%,100%{transform:scale(0)}}
 @keyframes pjPulse{0%,61%{transform:scale(1);opacity:0}62%{transform:scale(1);opacity:.9}74%,100%{transform:scale(3.6);opacity:0}}
 @keyframes pjNode{0%,18%{opacity:0;transform:scale(0)}23%{opacity:1;transform:scale(1.4)}26%,80%{opacity:1;transform:scale(1)}86%,100%{opacity:0;transform:scale(0)}}
+/* poupança de bateria: parada fora do ecrã ou com a app em segundo plano (Brand.tsx) */
+[data-paused] .pj *{animation-play-state:paused!important}
 @media (prefers-reduced-motion: reduce){.pj *{animation:none!important}.pj .pj-route,.pj .pj-pupil,.pj .pj-pinA,.pj .pj-pinL,.pj .pj-pulse,.pj .pj-node{display:none}}

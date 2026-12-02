@@ -24,6 +24,7 @@
     "@nestjs/platform-express": "11.2.7",
     "@peekjob/shared": "*",
     "@tesseract.js-data/por": "1.0.0",
+    "compression": "1.8.1",
     "express": "5.2.1",
     "pdfjs-dist": "6.4.299",
     "pg": "8.13.1",

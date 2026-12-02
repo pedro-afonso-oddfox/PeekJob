@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, apiMode } from '../../api/http';
+import { apiMode, apiRecent } from '../../api/http';
 import { norm, orgRoles, useOrgs } from '../../api/orgs';
 import type { Org, OrgType } from '../../data/orgs';
 
@@ -69,9 +69,10 @@ export function useSuggestions(q: string, kinds: SuggestKind[] = ALL_KINDS): Sug
   useEffect(() => {
     if (!apiMode || nq.length < SUGGEST_MIN) return;
     let alive = true;
+    const ctl = new AbortController();
     const t = setTimeout(async () => {
       try {
-        const r = await api<SuggestResponse>(`/orgs/suggest?${new URLSearchParams({ q: nq })}`);
+        const r = await apiRecent<SuggestResponse>(`/orgs/suggest?${new URLSearchParams({ q: nq })}`, ctl.signal);
         if (alive) setRemote({ q: nq, r });
       } catch {
         if (alive) setRemote({ q: nq, r: { orgs: [], roles: [], sectors: [], places: [] } });
@@ -80,6 +81,7 @@ export function useSuggestions(q: string, kinds: SuggestKind[] = ALL_KINDS): Sug
     return () => {
       alive = false;
       clearTimeout(t);
+      ctl.abort();
     };
   }, [nq]);
   const key = kinds.join(',');

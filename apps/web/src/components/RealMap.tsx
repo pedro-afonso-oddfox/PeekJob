@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { OrgLocation } from '../data/orgs';
 import { tr } from '../i18n';
-import { attributionHtml, mapPoints, tilesConfig } from './map';
+import { TILE_SAVING, attributionHtml, mapPoints, tilesConfig } from './map';
 import styles from './MapView.module.css';
 
 const TEAL = '#00A9AF';
@@ -41,7 +41,7 @@ export default function RealMap({
     const m = L.map(box.current, { scrollWheelZoom: false, zoomControl: false, attributionControl: true });
     m.attributionControl.setPrefix(false);
     L.control.zoom({ zoomInTitle: tr('Aproximar', 'Zoom in'), zoomOutTitle: tr('Afastar', 'Zoom out') }).addTo(m);
-    L.tileLayer(tiles.url, { attribution: attributionHtml(tiles.attribution), maxZoom: 19 }).addTo(m);
+    L.tileLayer(tiles.url, { attribution: attributionHtml(tiles.attribution), maxZoom: 19, ...TILE_SAVING }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     return () => {

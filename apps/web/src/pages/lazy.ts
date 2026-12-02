@@ -1,4 +1,5 @@
 import { lazyPage } from '../lib/lazyPage';
+import { wantsLessData } from '../lib/saveData';
 
 /**
  * Páginas carregadas a pedido (cada uma num ficheiro próprio). A página inicial fica no ficheiro principal:
@@ -34,7 +35,11 @@ export const Pages = {
   NotFound: lazyPage(() => import('./NotFound')),
 };
 
-/** Pré-carrega as páginas a seguir a uma intenção clara (sem efeito se já estiverem carregadas) */
+/**
+ * Pré-carrega as páginas a seguir a uma intenção clara (sem efeito se já estiverem carregadas).
+ * Com a poupança de dados ligada não pré-carrega: cada página vem só quando é aberta.
+ */
 export function preload(...names: (keyof typeof Pages)[]) {
+  if (wantsLessData()) return;
   for (const n of names) void Pages[n].preload().catch(() => undefined);
 }
