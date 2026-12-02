@@ -64,6 +64,14 @@ describe('Verificação anónima', () => {
       expect(await dump()).not.toMatch(/joana|padariaribeira|@/);
     });
 
+    it('no máximo 6 emails de código por pessoa e por hora (não serve para encher a caixa de correio de ninguém)', async () => {
+      const me = await t.login('u1');
+      for (let i = 0; i < 6; i++) expect((await t.http().post('/verifications/email').set(me).send({ orgId, email: `p${i}@padariaribeira.pt` })).status).toBe(202);
+      const res = await t.http().post('/verifications/email').set(me).send({ orgId, email: 'p6@padariaribeira.pt' });
+      expect(res.status).toBe(429);
+      expect(t.mailer.outbox).toHaveLength(6 + 1); // + o link de entrada
+    });
+
     it('código errado: 400; ao fim de 5 tentativas o código deixa de valer (429)', async () => {
       const me = await t.login('u1');
       expect((await t.http().post('/verifications/email').set(me).send({ orgId, email: work })).status).toBe(202);

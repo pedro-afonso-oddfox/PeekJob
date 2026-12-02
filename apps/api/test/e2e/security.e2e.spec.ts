@@ -88,6 +88,34 @@ describe('Segurança', () => {
     });
   });
 
+  describe('reforço (auditoria de dezembro de 2026)', () => {
+    it('cabeçalhos extra: recursos só para o próprio site, sem prefetch de DNS', async () => {
+      const res = await t.http().get('/health');
+      expect(res.headers['cross-origin-resource-policy']).toBe('same-site');
+      expect(res.headers['x-dns-prefetch-control']).toBe('off');
+      expect(res.headers['x-permitted-cross-domain-policies']).toBe('none');
+      expect(res.headers['origin-agent-cluster']).toBe('?1');
+    });
+
+    it('respostas com dados pessoais nunca ficam em cache; as públicas podem ficar', async () => {
+      const me = await t.login('cache');
+      expect((await t.http().get('/auth/me').set(me)).headers['cache-control']).toBe('no-store');
+      expect((await t.http().get('/me/export').set(me)).headers['cache-control']).toBe('no-store');
+      expect((await t.http().get('/me/messages')).headers['cache-control']).toBe('no-store');
+      expect((await t.http().get('/orgs/map')).headers['cache-control']).toBe('public, max-age=300');
+    });
+
+    it('recusa pedidos que mudam dados quando o browser diz que vêm de outro site (Sec-Fetch-Site)', async () => {
+      expect((await t.http().post('/auth/magic-link').set('sec-fetch-site', 'cross-site').send({ email: 'x@teste.pt' })).status).toBe(403);
+      expect((await t.http().post('/auth/magic-link').set('sec-fetch-site', 'same-origin').send({ email: 'y@teste.pt' })).status).toBe(202);
+      expect((await t.http().get('/orgs').set('sec-fetch-site', 'cross-site')).status).toBe(200);
+    });
+
+    it('um cookie de sessão mal formado conta como sem sessão (401, não 500)', async () => {
+      expect((await t.http().get('/auth/me').set('Cookie', 'pj_session=%E0%A4%A')).status).toBe(401);
+    });
+  });
+
   describe('tamanho dos pedidos', () => {
     it('recusa JSON acima de 64 KB (413)', async () => {
       expect((await t.http().post('/reviews/rewrite').send({ text: 'a'.repeat(70 * 1024) })).status).toBe(413);

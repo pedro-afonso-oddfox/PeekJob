@@ -8,7 +8,13 @@ export function readCookie(req: Request, name: string): string | undefined {
   if (!raw) return undefined;
   for (const part of raw.split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(v.join('='));
+    if (k !== name) continue;
+    // um cookie mal formado (ex.: "%E0") não pode dar erro 500: conta como "sem sessão"
+    try {
+      return decodeURIComponent(v.join('='));
+    } catch {
+      return undefined;
+    }
   }
   return undefined;
 }

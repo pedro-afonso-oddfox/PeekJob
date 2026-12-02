@@ -9,6 +9,11 @@ export function baseHeaders(env: AppEnv): Record<string, string> {
     'referrer-policy': 'strict-origin-when-cross-origin',
     'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
     'cross-origin-opener-policy': 'same-origin',
+    // outros sites não podem embeber as respostas (imagens, JSON) nem ler a resposta por canais laterais
+    'cross-origin-resource-policy': 'same-site',
+    'origin-agent-cluster': '?1',
+    'x-dns-prefetch-control': 'off',
+    'x-permitted-cross-domain-policies': 'none',
     // respostas da API (JSON) não carregam nada; o index substitui por htmlCsp()
     'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
   };

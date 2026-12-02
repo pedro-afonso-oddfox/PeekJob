@@ -130,6 +130,20 @@ describe('Denúncias e moderação', () => {
       expect(mail.text).toContain('Difamação');
     });
 
+    it('o email de receção não leva ligações nem texto arbitrário no nome (não serve para phishing com o nosso remetente)', async () => {
+      await report({ ...notice, contactName: 'Rita\nGanhaste um prémio: https://evil.example/x', details: notice.details + ' Mais em https://evil.example/premio e www.evil.example' }).expect(201);
+      const mail = t.mailer.outbox.at(-1)!;
+      expect(mail.text).not.toMatch(/evil\.example/);
+      expect(mail.text).toContain('[ligação removida]');
+      expect(mail.text.split('\n')[0]).toBe('Olá Rita Ganhaste um prémio,');
+    });
+
+    it(`no máximo ${3} confirmações de receção por dia para o mesmo endereço (as denúncias ficam todas registadas)`, async () => {
+      for (let i = 0; i < 5; i++) await report({ ...notice, reason: 'privado', legalGround: undefined }, await t.login(`leitor${i}`)).expect(201);
+      expect(t.mailer.outbox.filter((m) => m.to === 'rita@exemplo.pt')).toHaveLength(3);
+      expect((await t.pool.query('SELECT count(*)::int AS n FROM reports')).rows[0].n).toBe(5);
+    });
+
     it('a decisão diz que foi tomada por uma pessoa e as vias de recurso (n.os 5 e 6)', async () => {
       const res = await report(notice).expect(201);
       expect((await decide({ action: 'keep', note: 'É uma opinião sobre o trabalho, não uma acusação de crime.' })).status).toBe(200);

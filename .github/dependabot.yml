@@ -1,0 +1,25 @@
+# Atualizações de segurança automáticas: o Dependabot abre PRs quando uma dependência tem uma falha conhecida
+# (e uma vez por semana para as restantes). Cada PR passa pelo CI como qualquer outro.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 5
+    groups:
+      nest:
+        patterns: ['@nestjs/*']
+      dev:
+        dependency-type: development
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly

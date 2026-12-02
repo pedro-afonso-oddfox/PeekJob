@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 
 export interface RateRule {
   name: string;
@@ -22,6 +22,11 @@ const RULES: { method: string; path: RegExp; rule: RateRule }[] = [
   // recolha automática do catálogo
   { method: 'GET', path: /^\/orgs\/search$/, rule: { name: 'search', max: 120, windowMs: MIN } },
 ];
+/**
+ * Emails de códigos (verificação de trabalho e gestão de páginas) por pessoa, além do limite por IP:
+ * impede usar a PeekJob para encher a caixa de correio de outra pessoa a partir de vários IPs.
+ */
+export const CODE_EMAIL_PER_PERSON: RateRule = { name: 'code-email-person', max: 6, windowMs: 60 * MIN };
 export const GLOBAL_RULE: RateRule = { name: 'global', max: 600, windowMs: MIN };
 
 /** Regra para um pedido; null = sem limite (health check, ficheiros da web, configuração). */
@@ -63,6 +68,11 @@ export class RateLimiter {
     this.hits.set(k, recent);
     if (this.hits.size > 50_000) this.prune(now);
     return { ok: true };
+  }
+
+  /** Lança 429 (com o mesmo texto do middleware) quando a regra é ultrapassada */
+  enforce(rule: RateRule, key: string) {
+    if (!this.take(rule, key).ok) throw new HttpException('Demasiados pedidos. Tenta daqui a uns minutos.', HttpStatus.TOO_MANY_REQUESTS);
   }
 
   clear() {

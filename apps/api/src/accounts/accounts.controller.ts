@@ -5,6 +5,7 @@ import { memoryStorage } from 'multer';
 import { z } from 'zod';
 import { AuthGuard, CurrentUser, Roles, type AuthUser } from '../auth/auth.guard';
 import { Lang } from '../common/lang';
+import { CODE_EMAIL_PER_PERSON, RateLimiter } from '../security/rate-limit';
 import { memberRef, privacySecret } from '../common/privacy';
 import { parse } from '../common/zod';
 import { documentText, MAX_DOCUMENT_BYTES } from '../verification/document-text';
@@ -14,7 +15,7 @@ import { PeriodicReportService } from './periodic-report.service';
 import { RepliesService } from './replies.service';
 
 const Claimant = { name: z.string().trim().min(2).max(120), role: z.string().trim().min(2).max(80) };
-const EmailBody = z.object({ email: z.string().trim().toLowerCase().email(), lang: Lang });
+const EmailBody = z.object({ email: z.string().trim().toLowerCase().email().max(254), lang: Lang });
 const ConfirmBody = z.object({ code: z.string().regex(/^\d{6}$/), ...Claimant });
 const DocBody = z.object(Claimant);
 const DecisionBody = z.object({ action: z.enum(['approve', 'reject']), note: z.string().trim().min(10).max(1000) });
@@ -32,12 +33,15 @@ export class AccountsController {
     private readonly replies: RepliesService,
     private readonly dashboard: DashboardService,
     private readonly reports: PeriodicReportService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   @Post('orgs/:id/claim/email')
   @HttpCode(202)
   async claimEmail(@Param('id') id: string, @Body() body: unknown, @CurrentUser() user: AuthUser) {
     const b = parse(EmailBody, body);
+    // a mesma quota de emails de códigos que a verificação (outro pseudónimo, a mesma pessoa)
+    this.limiter.enforce(CODE_EMAIL_PER_PERSON, `member:${ref(user)}`);
     await this.claims.sendCode(ref(user), id, b.email, b.lang);
     return { sent: true };
   }

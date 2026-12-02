@@ -48,18 +48,41 @@ function systemPrompt(lang: RewriteLang) {
   ].join('\n');
 }
 
-/** Reescrita com um modelo da Anthropic (API HTTP, sem SDK). Se falhar, cai para as regras. */
+/** Pedidos à IA por dia (todas as pessoas juntas), por omissão; acima disto usam-se as regras */
+export const DEFAULT_AI_DAILY_MAX = 1000;
+
+/**
+ * Reescrita com um modelo da Anthropic (API HTTP, sem SDK). Se falhar, cai para as regras.
+ * Teto diário de pedidos: mesmo com muitos IPs, ninguém consegue gastar a conta da IA ("denial of wallet").
+ */
 export class AnthropicRewriter implements Rewriter {
   private readonly rules = new RulesRewriter();
+  private day = '';
+  private used = 0;
   constructor(
     private readonly apiKey: string,
     private readonly model: string,
     private readonly fetchFn: typeof fetch = fetch,
     private readonly baseUrl = 'https://api.anthropic.com',
     private readonly timeoutMs = 15000,
+    private readonly dailyMax = DEFAULT_AI_DAILY_MAX,
+    private readonly today: () => string = () => new Date().toISOString().slice(0, 10),
   ) {}
 
+  /** Conta um pedido; false quando o teto do dia já foi atingido */
+  private withinBudget() {
+    const d = this.today();
+    if (d !== this.day) {
+      this.day = d;
+      this.used = 0;
+    }
+    if (this.used >= this.dailyMax) return false;
+    this.used++;
+    return true;
+  }
+
   async rewrite(text: string, lang: RewriteLang): Promise<RewriteResult> {
+    if (!this.withinBudget()) return this.rules.rewrite(text, lang);
     try {
       const res = await this.fetchFn(`${this.baseUrl}/v1/messages`, {
         method: 'POST',
@@ -88,7 +111,15 @@ export class AnthropicRewriter implements Rewriter {
 /** IA quando há ANTHROPIC_API_KEY; sem chave, as regras (a funcionalidade nunca impede o arranque). */
 export function createRewriter(env: Env = process.env): Rewriter {
   if (env.ANTHROPIC_API_KEY) {
-    return new AnthropicRewriter(env.ANTHROPIC_API_KEY, env.REWRITE_MODEL || 'claude-haiku-5-5', fetch, env.ANTHROPIC_API_URL || undefined);
+    const max = Number(env.REWRITE_AI_DAILY_MAX);
+    return new AnthropicRewriter(
+      env.ANTHROPIC_API_KEY,
+      env.REWRITE_MODEL || 'claude-haiku-5-5',
+      fetch,
+      env.ANTHROPIC_API_URL || undefined,
+      undefined,
+      Number.isInteger(max) && max >= 0 ? max : DEFAULT_AI_DAILY_MAX,
+    );
   }
   return new RulesRewriter();
 }

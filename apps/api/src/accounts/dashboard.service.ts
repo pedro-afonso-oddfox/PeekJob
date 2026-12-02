@@ -1,6 +1,7 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CRITERION_KEYS } from '@peekjob/shared';
 import { Pool } from 'pg';
+import { publicDate } from '../common/privacy';
 import { isUuid } from '../common/zod';
 import { PG_POOL } from '../db/db.module';
 import { criteriaTrend, round1, tagTrend } from './accounts';
@@ -79,7 +80,7 @@ export class DashboardService {
       pending: reviews
         .filter((r) => !r.answered)
         .slice(0, 20)
-        .map((r) => ({ id: r.id, avg: Number(r.avg), scores: r.scores, tags: r.tags, text: r.text, createdAt: r.created_at })),
+        .map((r) => ({ id: r.id, avg: Number(r.avg), scores: r.scores, tags: r.tags, text: r.text, createdAt: publicDate(r.created_at) })),
       pro: org.plan === 'pro' ? await this.pro(org, reviews, weekAgo) : null,
     };
   }
