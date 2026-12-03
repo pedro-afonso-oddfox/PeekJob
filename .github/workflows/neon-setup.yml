@@ -74,7 +74,7 @@ jobs:
         run: test -f neon.ts && echo "::notice title=neon.ts::$(base64 -w0 neon.ts)" || true
       - name: Guardar o neon.ts gerado
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: neon-config
           path: |

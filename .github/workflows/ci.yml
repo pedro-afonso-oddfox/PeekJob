@@ -44,7 +44,7 @@ jobs:
           npm run build -w @peekjob/api
           npm run build -w @peekjob/web
       - name: Guardar a cobertura (para o SonarQube)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cobertura-unitarios
           path: |
@@ -83,14 +83,14 @@ jobs:
         run: npm run e2e:coverage
       - name: Guardar a cobertura (para o SonarQube)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cobertura-browser
           path: apps/web/coverage/e2e/lcov.info
           retention-days: 3
       - name: Relatório (se falhar)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: relatorio-playwright
           path: |
