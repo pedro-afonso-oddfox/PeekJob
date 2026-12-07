@@ -24,8 +24,8 @@
     "node": ">=22.13"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.10.2",
-    "@playwright/test": "^1.56.1",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "nyc": "18.0.0",
     "pixelmatch": "^6.0.0",
     "pngjs": "^7.0.0"
